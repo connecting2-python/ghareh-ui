@@ -110,13 +110,19 @@ fi
 # ----------------------------------------------------------------------------
 ensure_node() {
   if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 \
-     && [[ "$(node -v | tr -d 'v' | cut -d. -f1)" -ge 22 ]] \
      && npm --version >/dev/null 2>&1; then
-    log "Node $(node -v) / npm $(npm --version) found."
-    return
+    local maj min
+    IFS=. read -r maj min _ <<< "$(node -v | tr -d 'v')"
+    if (( maj >= 24 )) || (( maj == 22 && min >= 13 )); then
+      log "Node $(node -v) / npm $(npm --version) found (requires node:sqlite)."
+      return
+    fi
   fi
-  log "Installing Node.js 22 (LTS) ..."
-  local nodever=v22.12.0
+  log "Installing Node.js LTS (24.x) ..."
+  # Resolve the latest v24 LTS from the official index.
+  local nodever
+  nodever="$(curl -fsSL --max-time 20 https://nodejs.org/dist/index.json | grep -oE '"version":"v24\.[0-9]+\.[0-9]+"' | head -n1 | cut -d'"' -f4)"
+  [[ -n "$nodever" ]] || nodever=v24.4.1
   local node_base=/usr/local/lib/nodejs
   curl -fsSL "https://nodejs.org/dist/${nodever}/node-${nodever}-linux-x64.tar.xz" -o "$WORK/node.tar.xz" \
     || die "Failed to download Node.js ${nodever}."
