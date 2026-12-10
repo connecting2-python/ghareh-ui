@@ -73,6 +73,26 @@ func requireOwnerAdminMiddleware() gin.HandlerFunc {
 	}
 }
 
+// requireRepresentativeMiddleware gates the self-service API-key section. Any
+// active non-owner admin (representative, operator, custom role) may use it;
+// the owner keeps the full API-token manager under Settings.
+func requireRepresentativeMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		_, role, ok := loginActiveAdminRole(c)
+		if !ok {
+			return
+		}
+
+		if role.OwnerRole {
+			pureJsonMsg(c, http.StatusForbidden, false, "owner uses the settings API token manager")
+			c.Abort()
+			return
+		}
+
+		c.Next()
+	}
+}
+
 func requireAdminPermission(section string, permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		_, role, ok := loginActiveAdminRole(c)

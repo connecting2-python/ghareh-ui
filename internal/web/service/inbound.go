@@ -236,6 +236,17 @@ func (s *InboundService) scopedInboundQuery(query *gorm.DB, userId int) *gorm.DB
 	if role.OwnerRole ||
 		roleJSONPermissionAllowed(&role, "inbounds", "view") ||
 		roleJSONPermissionAllowed(&role, "inbounds", "viewSimple") {
+		// Non-owner roles may be restricted to an explicit inbound allow-list.
+		// Apply that allow-list to the read query too, so a representative only
+		// ever sees the inbounds granted to their role. A role explicitly
+		// restricted to no inbounds sees none.
+		restrictInbounds, allowAllInbounds, allowedIDs := roleInboundAccessScope(&role)
+		if restrictInbounds && !allowAllInbounds {
+			if len(allowedIDs) == 0 {
+				return query.Where("1 = 0")
+			}
+			return query.Where("id IN ?", allowedIDs)
+		}
 		return query
 	}
 

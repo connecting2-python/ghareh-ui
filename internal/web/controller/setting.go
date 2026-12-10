@@ -87,6 +87,13 @@ func (a *SettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/apiTokens/create", requireOwnerAdminMiddleware(), a.createApiToken)
 	g.POST("/apiTokens/delete/:id", requireOwnerAdminMiddleware(), a.deleteApiToken)
 	g.POST("/apiTokens/setEnabled/:id", requireOwnerAdminMiddleware(), a.setApiTokenEnabled)
+	// Self-service delegated API keys for non-owner admins (representatives).
+	// Tokens are always scoped to the logged-in admin; they can never be
+	// created for or act on another account.
+	g.GET("/myApiTokens", requireRepresentativeMiddleware(), a.listMyApiTokens)
+	g.POST("/myApiTokens/create", requireRepresentativeMiddleware(), a.createMyApiToken)
+	g.POST("/myApiTokens/delete/:id", requireRepresentativeMiddleware(), a.deleteMyApiToken)
+	g.POST("/myApiTokens/setEnabled/:id", requireRepresentativeMiddleware(), a.setMyApiTokenEnabled)
 	g.POST("/testSmtp", requirePanelPermission("settings", "update"), a.testSmtp)
 	g.POST("/testTgBot", requirePanelPermission("settings", "update"), a.testTgBot)
 }
@@ -294,6 +301,86 @@ func (a *SettingController) setApiTokenEnabled(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), a.apiTokenService.SetEnabled(id, form.Enabled))
+}
+
+// currentAdminID resolves the logged-in admin id for the representative
+// self-service API-key endpoints.
+func (a *SettingController) currentAdminID(c *gin.Context) (int, bool) {
+	user := session.GetLoginUser(c)
+	if user == nil || user.Id <= 0 {
+		pureJsonMsg(c, http.StatusUnauthorized, false, "login required")
+		return 0, false
+	}
+	return user.Id, true
+}
+
+func (a *SettingController) listMyApiTokens(c *gin.Context) {
+	adminID, ok := a.currentAdminID(c)
+	if !ok {
+		return
+	}
+	rows, err := a.apiTokenService.ListForSubject(adminID)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.getSettings"), err)
+		return
+	}
+	jsonObj(c, rows, nil)
+}
+
+func (a *SettingController) createMyApiToken(c *gin.Context) {
+	adminID, ok := a.currentAdminID(c)
+	if !ok {
+		return
+	}
+	form := &apiTokenCreateForm{}
+	if err := c.ShouldBind(form); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
+		return
+	}
+	row, err := a.apiTokenService.CreateWithOptions(panel.ApiTokenCreateOptions{
+		Name:             form.Name,
+		Kind:             model.ApiTokenKindDelegated,
+		SubjectAdminId:   adminID,
+		CreatedByAdminId: adminID,
+		Scopes:           form.Scopes,
+		ExpiresAt:        form.ExpiresAt,
+	})
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
+		return
+	}
+	jsonObj(c, row, nil)
+}
+
+func (a *SettingController) deleteMyApiToken(c *gin.Context) {
+	adminID, ok := a.currentAdminID(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), a.apiTokenService.DeleteOwn(id, adminID))
+}
+
+func (a *SettingController) setMyApiTokenEnabled(c *gin.Context) {
+	adminID, ok := a.currentAdminID(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
+		return
+	}
+	form := &apiTokenEnabledForm{}
+	if bindErr := c.ShouldBind(form); bindErr != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), bindErr)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), a.apiTokenService.SetEnabledOwn(id, adminID, form.Enabled))
 }
 
 func (a *SettingController) testSmtp(c *gin.Context) {

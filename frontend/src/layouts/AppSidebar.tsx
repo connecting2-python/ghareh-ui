@@ -17,6 +17,7 @@ import {
   GlobalOutlined,
   HeartOutlined,
   ImportOutlined,
+  KeyOutlined,
   LogoutOutlined,
   MailOutlined,
   MenuOutlined,
@@ -40,7 +41,7 @@ import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useAdmin } from '@/pg-ui/hooks/use-admin';
 import { ensurePgAdminI18n } from '@/pg-ui/i18n/admin-pages-bridge';
-import { canAccessRoute, hasPermission } from '@/pg-ui/utils/rbac';
+import { canAccessRoute, hasPermission, isOwner } from '@/pg-ui/utils/rbac';
 import './AppSidebar.css';
 
 const SIDEBAR_COLLAPSED_KEY = 'isSidebarCollapsed';
@@ -51,13 +52,14 @@ const LOGOUT_KEY = '__logout__';
 
 ensurePgAdminI18n();
 
-type IconName = 'apidocs' | 'dashboard' | 'inbound' | 'team' | 'groups' | 'admins' | 'roles' | 'setting' | 'tool' | 'cluster' | 'hosts' | 'logout' | 'outbound' | 'routing';
+type IconName = 'apidocs' | 'dashboard' | 'inbound' | 'team' | 'key' | 'groups' | 'admins' | 'roles' | 'setting' | 'tool' | 'cluster' | 'hosts' | 'logout' | 'outbound' | 'routing';
 
 const iconByName: Record<IconName, ComponentType> = {
   apidocs: ApiOutlined,
   dashboard: DashboardOutlined,
   inbound: ImportOutlined,
   team: TeamOutlined,
+  key: KeyOutlined,
   groups: TagsOutlined,
   admins: UserSwitchOutlined,
   roles: SafetyOutlined,
@@ -166,6 +168,9 @@ export default function AppSidebar() {
   const canShowMenuKey = useCallback((key: string) => {
     if (key === LOGOUT_KEY) return true;
     if (!admin) return false;
+    // The representative API-key section is a non-owner feature; the owner uses
+    // the full API-token manager under Settings instead.
+    if (key === '/api-keys' && isOwner(admin)) return false;
     return canAccessRoute(admin, key);
   }, [admin]);
 
@@ -176,6 +181,7 @@ export default function AppSidebar() {
     { key: '/', icon: 'dashboard', title: t('menu.dashboard') },
     { key: '/inbounds', icon: 'inbound', title: t('menu.inbounds') },
     { key: '/clients', icon: 'team', title: t('menu.clients') },
+    { key: '/api-keys', icon: 'key', title: t('menu.apiKeys', { defaultValue: 'API Keys' }) },
     { key: '/groups', icon: 'groups', title: t('menu.groups') },
     { key: '/nodes', icon: 'cluster', title: t('menu.nodes') },
     { key: '/admins', icon: 'admins', title: t('admins.title', { defaultValue: 'Admins' }) },
@@ -297,7 +303,7 @@ export default function AppSidebar() {
       >
         <div className={`sider-brand${collapsed ? ' sider-brand-collapsed' : ''}`}>
           <div className="brand-block">
-            <span className="brand-text">{collapsed ? 'HDL' : 'HEIMDALL'}</span>
+            <span className="brand-text">{collapsed ? 'GH' : 'GHAREH UI'}</span>
           </div>
           {!collapsed && (
             <div className="brand-actions">
@@ -351,7 +357,7 @@ export default function AppSidebar() {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">HEIMDALL</span>
+            <span className="drawer-brand">GHAREH UI</span>
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />

@@ -244,7 +244,7 @@ export default function SubscriptionGeneralTab({ allSetting, updateSetting }: Su
                     onChange={setSubscriptionTemplatePreset}
                     style={{ width: '100%' }}
                     options={[
-                      { value: 'default', label: 'Default Heimdall' },
+                      { value: 'default', label: 'Default Ghareh UI' },
                       { value: 'sanaei', label: 'Sanaei' },
                       { value: 'custom', label: 'Custom Path' },
                     ]}

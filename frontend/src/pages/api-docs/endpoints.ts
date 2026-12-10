@@ -360,7 +360,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/server/getPanelUpdateInfo',
-        summary: 'Check whether a newer HEIMDALL release is available on GitHub.',
+        summary: 'Check whether a newer GHAREH UI release is available on GitHub.',
       },
       {
         method: 'GET',
@@ -590,7 +590,7 @@ export const sections: readonly Section[] = [
     id: 'strict-ip-limit-authority',
     title: 'Strict IP Limit Authority',
     description:
-      'Internal synchronous authority endpoint used only between HEIMDALL panels for Strict IP Limit lease acquire, renew, and release decisions. Authentication uses the dedicated Strict-B authority header provisioned to direct child nodes.',
+      'Internal synchronous authority endpoint used only between GHAREH UI panels for Strict IP Limit lease acquire, renew, and release decisions. Authentication uses the dedicated Strict-B authority header provisioned to direct child nodes.',
     endpoints: [
       {
         method: 'POST',
@@ -1107,7 +1107,7 @@ export const sections: readonly Section[] = [
     title: 'Admins',
     auth: 'cookie-only',
     description:
-      'Manage Heimdall panel administrator accounts from an active browser session. Bearer API tokens are rejected. Access follows administrator RBAC permissions, and password hashes are never returned.',
+      'Manage Ghareh UI panel administrator accounts from an active browser session. Bearer API tokens are rejected. Access follows administrator RBAC permissions, and password hashes are never returned.',
     endpoints: [
       {
         method: 'GET',
@@ -1227,7 +1227,7 @@ export const sections: readonly Section[] = [
     title: 'Admin Roles',
     auth: 'cookie-only',
     description:
-      'Manage Heimdall dashboard roles and RBAC presets from an active browser session. Bearer API tokens are rejected. Access follows role-management RBAC permissions; built-in and owner roles retain their backend protections.',
+      'Manage Ghareh UI dashboard roles and RBAC presets from an active browser session. Bearer API tokens are rejected. Access follows role-management RBAC permissions; built-in and owner roles retain their backend protections.',
     endpoints: [
       {
         method: 'GET',
@@ -1287,7 +1287,7 @@ export const sections: readonly Section[] = [
     id: 'nodes',
     title: 'Nodes',
     description:
-      'Manage remote HEIMDALL panels acting as nodes for a central panel. All endpoints under /panel/api/nodes.',
+      'Manage remote GHAREH UI panels acting as nodes for a central panel. All endpoints under /panel/api/nodes.',
     endpoints: [
       {
         method: 'GET',
@@ -1561,7 +1561,7 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/panel/api/setting/restartPanel',
-        summary: 'Restart the entire HEIMDALL process after a 3-second grace period. The connection drops immediately; the panel comes back online ~5-10 seconds later.',
+        summary: 'Restart the entire GHAREH UI process after a 3-second grace period. The connection drops immediately; the panel comes back online ~5-10 seconds later.',
       },
       {
         method: 'POST',

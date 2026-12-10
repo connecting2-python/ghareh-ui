@@ -7,6 +7,7 @@ import RouteGuard from '@/pg-ui/components/layout/route-guard';
 const IndexPage = lazy(() => import('@/pages/index/IndexPage'));
 const InboundsPage = lazy(() => import('@/pages/inbounds/InboundsPage'));
 const ClientsPage = lazy(() => import('@/pages/clients/ClientsPage'));
+const MyApiKeysPage = lazy(() => import('@/pages/api-keys/MyApiKeysPage'));
 const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const AdminsPage = lazy(() => import('@/pages/admins/AdminsPage'));
 const AdminRolesPage = lazy(() => import('@/pages/admin-roles/AdminRolesPage'));
@@ -28,6 +29,7 @@ const routes: RouteObject[] = [
       { index: true, element: withSuspense(<IndexPage />) },
       { path: 'inbounds', element: withSuspense(<InboundsPage />) },
       { path: 'clients', element: withSuspense(<ClientsPage />) },
+      { path: 'api-keys', element: withSuspense(<MyApiKeysPage />) },
       { path: 'groups', element: withSuspense(<GroupsPage />) },
       { path: 'admins', element: withSuspense(<AdminsPage />) },
       { path: 'admin-roles', element: withSuspense(<AdminRolesPage />) },

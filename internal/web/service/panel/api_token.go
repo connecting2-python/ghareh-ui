@@ -392,6 +392,77 @@ func (s *ApiTokenService) SetEnabled(id int, enabled bool) error {
 	return nil
 }
 
+// ListForSubject returns only the delegated API tokens scoped to the given
+// administrator. Used by the representative-facing self-service API section.
+func (s *ApiTokenService) ListForSubject(subjectAdminID int) ([]*ApiTokenView, error) {
+	if subjectAdminID <= 0 {
+		return []*ApiTokenView{}, nil
+	}
+	db := database.GetDB()
+	var rows []*model.ApiToken
+	if err := db.Model(model.ApiToken{}).
+		Where("subject_admin_id = ?", subjectAdminID).
+		Order("id asc").
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return []*ApiTokenView{}, nil
+	}
+
+	var subject model.User
+	if err := db.Where("id = ?", subjectAdminID).First(&subject).Error; err != nil {
+		subject = model.User{}
+	}
+	var role model.AdminRole
+	if subject.RoleId > 0 {
+		_ = db.Where("id = ?", subject.RoleId).First(&role).Error
+	}
+
+	out := make([]*ApiTokenView, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, toView(row, &subject, &role))
+	}
+	return out, nil
+}
+
+// DeleteOwn deletes a delegated API token only when it belongs to the given
+// administrator. This prevents a representative from touching another admin's
+// credentials.
+func (s *ApiTokenService) DeleteOwn(id int, subjectAdminID int) error {
+	if id <= 0 || subjectAdminID <= 0 {
+		return common.NewError("invalid token id")
+	}
+	db := database.GetDB()
+	res := db.Where("id = ? AND subject_admin_id = ? AND kind = ?", id, subjectAdminID, model.ApiTokenKindDelegated).Delete(model.ApiToken{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errors.New("token not found")
+	}
+	return nil
+}
+
+// SetEnabledOwn toggles a delegated API token only when it belongs to the given
+// administrator.
+func (s *ApiTokenService) SetEnabledOwn(id int, subjectAdminID int, enabled bool) error {
+	if id <= 0 || subjectAdminID <= 0 {
+		return common.NewError("invalid token id")
+	}
+	db := database.GetDB()
+	res := db.Model(model.ApiToken{}).
+		Where("id = ? AND subject_admin_id = ? AND kind = ?", id, subjectAdminID, model.ApiTokenKindDelegated).
+		Update("enabled", enabled)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errors.New("token not found")
+	}
+	return nil
+}
+
 // Authenticate performs a single indexed lookup by SHA-256 digest. API tokens
 // carry at least 48 random characters, so direct digest equality is resistant
 // to offline guessing while avoiding the previous O(n) full-table scan.

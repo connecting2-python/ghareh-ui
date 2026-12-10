@@ -436,6 +436,13 @@ func roleInboundAccessScope(role *model.AdminRole) (restrictInbounds bool, allow
 	if value, ok := roleAccessValue(root, "allowed_inbound_ids", "allowedInboundIds"); ok {
 		ids := normalizeAllowedInboundIDs(roleAccessIntSlice(value))
 		if len(ids) == 0 {
+			// An explicit empty allow-list means "restricted to none" only when
+			// the role also says allowAllInbounds=false. Roles that predate the
+			// allow-all flag (or that omit it) keep the historical "empty means
+			// allow all" behavior.
+			if allowValue, hasAllowValue := roleAccessValue(root, "allowAllInbounds", "allow_all_inbounds"); hasAllowValue && !roleAccessBoolValue(allowValue) {
+				return true, false, nil
+			}
 			return true, true, nil
 		}
 		return true, false, ids
@@ -544,12 +551,21 @@ func applyClientAccessScope(db *gorm.DB, scope ClientAccessScope, emailColumn st
 
 	switch scope.Mode {
 	case ClientAccessAll:
-		return db
 	case ClientAccessOwn:
-		return db.Where("owner_admin_id = ?", scope.AdminID)
+		db = db.Where("owner_admin_id = ?", scope.AdminID)
 	default:
 		return db.Where("1 = 0")
 	}
+
+	// Restrict reads to clients attached to one of the role's allowed inbounds.
+	// Read-side inbound scoping was previously enforced only on client
+	// create/attach operations, which let a restricted representative still see
+	// every client via the list/inbound views.
+	if scope.RestrictInbounds && !scope.AllowAllInbounds && len(scope.AllowedInboundIDs) > 0 {
+		db = db.Where("EXISTS (SELECT 1 FROM client_inbounds AS ci WHERE ci.client_id = client_records.id AND ci.inbound_id IN ?)", scope.AllowedInboundIDs)
+	}
+
+	return db
 }
 
 func (s *ClientService) FilterClientEmailsForScope(scope ClientAccessScope, emails []string) []string {

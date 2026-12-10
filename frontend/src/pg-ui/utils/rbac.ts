@@ -41,6 +41,7 @@ const ROUTE_PERMISSIONS: Record<string, RoutePermission[]> = {
   '/': [{ resource: 'system', action: 'read' }],
   '/inbounds': [{ resource: 'inbounds', action: 'read' }],
   '/clients': [{ resource: 'users', action: 'read' }],
+  '/api-keys': [{ resource: 'users', action: 'read' }],
   '/groups': [{ resource: 'groups', action: 'read' }],
   '/nodes': [{ resource: 'nodes', action: 'read' }],
   '/admins': [{ resource: 'admins', action: 'read' }],
@@ -208,6 +209,6 @@ export function canAccessRoute(admin: unknown, pathname: string): boolean {
 }
 
 export function firstAllowedRoute(admin: unknown): string {
-  const orderedRoutes = ['/', '/inbounds', '/clients', '/groups', '/nodes', '/admins', '/admin-roles', '/outbound', '/routing', '/settings', '/xray', '/hosts']
+  const orderedRoutes = ['/', '/inbounds', '/clients', '/api-keys', '/groups', '/nodes', '/admins', '/admin-roles', '/outbound', '/routing', '/settings', '/xray', '/hosts']
   return orderedRoutes.find(route => canAccessRoute(admin, route)) || FALLBACK_ROUTE
 }

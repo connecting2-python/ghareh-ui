@@ -277,6 +277,7 @@ const featuresSchema = z.object({
 })
 
 const accessSchema = z.object({
+  allow_all_inbounds: z.boolean(),
   allowed_inbound_ids: z.array(z.number().int().positive()).nullable(),
 })
 
@@ -321,6 +322,7 @@ export const defaultAdminRoleFeatures = (): AdminRoleFormValues['features'] => (
 })
 
 export const defaultAdminRoleAccess = (): AdminRoleFormValues['access'] => ({
+  allow_all_inbounds: true,
   allowed_inbound_ids: null,
 })
 
@@ -355,7 +357,13 @@ export const adminRoleFormDefaultValues: AdminRoleFormValuesInput = {
   disconnect_users_when_disabled: true,
 }
 
-export const adminRoleFormFromResponse = (role: AdminRoleResponse): AdminRoleFormValuesInput => ({
+export const adminRoleFormFromResponse = (role: AdminRoleResponse): AdminRoleFormValuesInput => {
+  const allowedInboundIds = role.access?.allowed_inbound_ids ?? null
+  const rawAllowAll = role.access?.allow_all_inbounds
+  const allowAllInbounds = typeof rawAllowAll === 'boolean'
+    ? rawAllowAll
+    : !(Array.isArray(allowedInboundIds) && allowedInboundIds.length > 0)
+  return {
   name: role.name,
   permissions: role.is_owner ? buildOwnerRolePermissions() : sanitizeRolePermissions(role.permissions),
   limits: {
@@ -374,7 +382,8 @@ export const adminRoleFormFromResponse = (role: AdminRoleResponse): AdminRoleFor
     can_use_next_plan: role.features?.can_use_next_plan ?? true,
   },
   access: {
-    allowed_inbound_ids: role.access?.allowed_inbound_ids ?? null,
+    allow_all_inbounds: allowAllInbounds,
+    allowed_inbound_ids: allowedInboundIds,
   },
   hwid: {
     mode: normalizeHwidMode(role.hwid?.mode),
@@ -387,7 +396,8 @@ export const adminRoleFormFromResponse = (role: AdminRoleResponse): AdminRoleFor
   disabled_when_limited: role.is_owner ? false : roleFeatureBool(role.features, 'blockLimitedAdmins', booleanValue(role.disabled_when_limited, false)),
   disconnect_users_when_limited: role.is_owner ? false : roleFeatureBool(role.features, 'disconnectUsersWhenLimited', booleanValue(role.disconnect_users_when_limited, true)),
   disconnect_users_when_disabled: role.is_owner ? false : roleFeatureBool(role.features, 'disconnectUsersWhenDisabled', booleanValue(role.disconnect_users_when_disabled, true)),
-})
+  }
+}
 
 export const adminRoleFormToPayload = (values: AdminRoleFormValues) => {
   // Convert form's day-based fields back to seconds, then drop empty/null entries
@@ -418,7 +428,8 @@ export const adminRoleFormToPayload = (values: AdminRoleFormValues) => {
       disconnectUsersWhenDisabled: values.disconnect_users_when_disabled,
     } as RoleFeatures,
     access: {
-      allowed_inbound_ids: values.access.allowed_inbound_ids?.length ? values.access.allowed_inbound_ids : null,
+      allow_all_inbounds: values.access.allow_all_inbounds,
+      allowed_inbound_ids: values.access.allow_all_inbounds ? [] : (values.access.allowed_inbound_ids ?? []),
     } as RoleAccess,
     hwid: {
       mode: values.hwid.mode,

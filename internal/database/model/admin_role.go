@@ -9,6 +9,7 @@ const (
 	AdminRoleSlugOwner         = "owner"
 	AdminRoleSlugAdministrator = "administrator"
 	AdminRoleSlugOperator      = "operator"
+	AdminRoleSlugRepresentative = "representative"
 )
 
 type AdminRole struct {
@@ -58,6 +59,16 @@ func DefaultAdminRoles() []AdminRole {
 			LimitsJSON:      mustRoleJSON(defaultRoleLimits()),
 			FeaturesJSON:    mustRoleJSON(operatorFeatures()),
 			AccessJSON:      mustRoleJSON(allowAllGroupsAccess()),
+		},
+		{
+			Name:            "Representative",
+			Slug:            AdminRoleSlugRepresentative,
+			BuiltIn:         true,
+			OwnerRole:       false,
+			PermissionsJSON: mustRoleJSON(representativePermissions()),
+			LimitsJSON:      mustRoleJSON(defaultRoleLimits()),
+			FeaturesJSON:    mustRoleJSON(defaultRoleFeatures()),
+			AccessJSON:      mustRoleJSON(representativeAccess()),
 		},
 	}
 }
@@ -255,6 +266,44 @@ func operatorPermissions() map[string]any {
 		"settings": map[string]any{
 			"read_general": true,
 		},
+	}
+}
+
+// representativePermissions defines the default permission set for the built-in
+// "Representative" role. Representatives manage clients inside the inbounds
+// explicitly granted to their role; they never see panel-wide admin, role,
+// system, or settings management.
+func representativePermissions() map[string]any {
+	return map[string]any{
+		"inbounds": map[string]any{
+			"read":        true,
+			"read_simple": true,
+		},
+		"users": map[string]any{
+			"read":               map[string]any{"scope": 1},
+			"read_simple":        map[string]any{"scope": 1},
+			"create":             true,
+			"update":             map[string]any{"scope": 1},
+			"delete":             map[string]any{"scope": 1},
+			"reset_usage":        map[string]any{"scope": 1},
+			"revoke_sub":         map[string]any{"scope": 1},
+			"activate_next_plan": map[string]any{"scope": 1},
+		},
+		"groups": map[string]any{
+			"read":        true,
+			"read_simple": true,
+		},
+	}
+}
+
+// representativeAccess defaults the Representative role to "deny all inbounds"
+// until the owner explicitly grants one or more inbounds. This is the opposite
+// of the historical "empty means allow all" convention, so a fresh
+// representative can never silently see the whole panel.
+func representativeAccess() map[string]any {
+	return map[string]any{
+		"allow_all_inbounds": false,
+		"allowed_inbound_ids": []int{},
 	}
 }
 

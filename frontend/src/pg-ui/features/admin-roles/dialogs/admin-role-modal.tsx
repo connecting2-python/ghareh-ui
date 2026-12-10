@@ -712,24 +712,47 @@ function AccessSection({
   isLoading: boolean
 }) {
   const { t } = useTranslation()
+  const allowAll = useWatch({ control: form.control, name: 'access.allow_all_inbounds' })
 
   return (
     <div className="space-y-4">
-        <FormField
+      <FormField
         control={form.control}
-        name="access.allowed_inbound_ids"
+        name="access.allow_all_inbounds"
         render={({ field }) => (
-          <IdMultiSelect
-            label={t('adminRoles.allowedInbounds', { defaultValue: 'Allowed Inbounds' })}
-            description={t('adminRoles.allowedInboundsDescription', { defaultValue: 'Restrict which inbounds this role can use for creating or attaching clients. Leave empty to allow all inbounds.' })}
-            emptyText={t('adminRoles.noInbounds', { defaultValue: 'No inbounds available' })}
-            options={inboundOptions}
-            value={field.value || []}
-            onChange={ids => field.onChange(ids.length ? ids : null)}
-            isLoading={isLoading}
-          />
+          <FormItem className="flex cursor-pointer flex-row items-center justify-between space-y-0 rounded-lg border p-4" onClick={() => field.onChange(!field.value)}>
+            <div className="space-y-0.5">
+              <FormLabel className="text-base">{t('adminRoles.allowAllInbounds', { defaultValue: 'Allow all inbounds' })}</FormLabel>
+              <p className="text-muted-foreground text-xs">
+                {t('adminRoles.allowAllInboundsDescription', { defaultValue: 'When enabled, this role can see and use every inbound. Disable to pick specific inbounds.' })}
+              </p>
+            </div>
+            <FormControl>
+              <div onClick={e => e.stopPropagation()}>
+                <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+              </div>
+            </FormControl>
+          </FormItem>
         )}
       />
+
+      {!allowAll && (
+        <FormField
+          control={form.control}
+          name="access.allowed_inbound_ids"
+          render={({ field }) => (
+            <IdMultiSelect
+              label={t('adminRoles.allowedInbounds', { defaultValue: 'Allowed Inbounds' })}
+              description={t('adminRoles.allowedInboundsSelectionDescription', { defaultValue: 'This role can only see and manage clients attached to the selected inbounds. Leave empty to deny all inbounds until granted.' })}
+              emptyText={t('adminRoles.noInbounds', { defaultValue: 'No inbounds available' })}
+              options={inboundOptions}
+              value={field.value || []}
+              onChange={ids => field.onChange(ids)}
+              isLoading={isLoading}
+            />
+          )}
+        />
+      )}
     </div>
   )
 }
