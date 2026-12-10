@@ -109,17 +109,25 @@ fi
 # 3. Ensure Node.js 22+ and Go 1.26+
 # ----------------------------------------------------------------------------
 ensure_node() {
-  if command -v node >/dev/null 2>&1 && [[ "$(node -v | tr -d 'v' | cut -d. -f1)" -ge 22 ]]; then
-    log "Node $(node -v) found."
+  if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 \
+     && [[ "$(node -v | tr -d 'v' | cut -d. -f1)" -ge 22 ]] \
+     && npm --version >/dev/null 2>&1; then
+    log "Node $(node -v) / npm $(npm --version) found."
     return
   fi
   log "Installing Node.js 22 (LTS) ..."
   local nodever=v22.12.0
-  curl -fsSL "https://nodejs.org/dist/${nodever}/node-${nodever}-linux-x64.tar.xz" -o "$WORK/node.tar.xz"
-  tar -xJf "$WORK/node.tar.xz" -C "$WORK"
-  install -m 0755 "$WORK/node-${nodever}-linux-x64/bin/node" /usr/local/bin/node
-  install -m 0755 "$WORK/node-${nodever}-linux-x64/bin/npm" /usr/local/bin/npm
-  install -m 0755 "$WORK/node-${nodever}-linux-x64/bin/npx" /usr/local/bin/npx
+  local node_base=/usr/local/lib/nodejs
+  curl -fsSL "https://nodejs.org/dist/${nodever}/node-${nodever}-linux-x64.tar.xz" -o "$WORK/node.tar.xz" \
+    || die "Failed to download Node.js ${nodever}."
+  mkdir -p "$node_base"
+  tar -xJf "$WORK/node.tar.xz" -C "$node_base"
+  local node_dir="$node_base/node-${nodever}-linux-x64"
+  # Symlinks (not copies) so npm/npx resolve their ../lib/cli.js correctly.
+  rm -f /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx
+  ln -sf "$node_dir/bin/node" /usr/local/bin/node
+  ln -sf "$node_dir/bin/npm" /usr/local/bin/npm
+  ln -sf "$node_dir/bin/npx" /usr/local/bin/npx
 }
 
 ensure_go() {
